@@ -1,6 +1,7 @@
 import json
 import logging
-import requests
+# carbu.com est derrière Cloudflare (19/12/2026) : il refuse l'empreinte TLS de requests, quel que soit le User-Agent.
+from curl_cffi import requests
 import uuid
 import re
 import locale
@@ -21,6 +22,7 @@ import voluptuous as vol
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from .const import (
     DOMAIN,
+    IMPERSONATE,
 )
 # logging.basicConfig(level=logging.DEBUG)
 _LOGGER = logging.getLogger(DOMAIN)
@@ -287,8 +289,7 @@ class FuelType(Enum):
 
 class ComponentSession(object):
     def __init__(self, GEO_API_KEY):
-        self.s = requests.Session()
-        self.s.headers["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
+        self.s = requests.Session(impersonate=IMPERSONATE)
         self.s.headers["Referer"] = "https://carbu.com/"
         # self.API_KEY_GEOCODIFY = GEO_API_KEY
         # self.GEOCODIFY_BASE_URL = "https://api.geocodify.com/v2/"
@@ -386,8 +387,7 @@ class ComponentSession(object):
     @limits(calls=1, period=1)
     def getFuelPrices(self, postalcode, country, town, locationinfo, fueltype: FuelType, single):
         # _LOGGER.debug(f"getFuelPrices(self, {postalcode}, {country}, {town}, {locationinfo}, {fueltype}: FuelType, {single})")
-        self.s = requests.Session()
-        self.s.headers["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
+        self.s = requests.Session(impersonate=IMPERSONATE)
         if country.lower() == 'de':
             return self.getFuelPricesDE(postalcode,country,town,locationinfo, fueltype, single)
         if country.lower() == 'it':

@@ -3,7 +3,7 @@ import logging
 from datetime import date, timedelta
 from functools import partial
 
-import requests
+from curl_cffi import requests
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import callback
@@ -14,19 +14,17 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpda
 from homeassistant.util import dt as dt_util
 
 from . import advisor
-from .const import DOMAIN
+from .const import DOMAIN, IMPERSONATE
 
 _LOGGER = logging.getLogger(DOMAIN)
-USER_AGENT = "HomeAssistant-carbu_com/13.1.2 (+https://github.com/Gaustar/carbu_com)"
 # Le SPF Économie publie entre 10 h et 12 h les jours ouvrables ; 0 h 05 pour le prix du jour.
 REFRESH_HOURS = (0, 11, 13, 16)
 
 
 def _get(url):
-    headers = {"User-Agent": USER_AGENT}
-    if "carbu.com" in url:
-        headers["Referer"] = "https://carbu.com/"
-    r = requests.get(url, headers=headers, timeout=20)
+    # pas de User-Agent maison : Cloudflare refuse ceux qui ne sont pas des navigateurs, curl_cffi met celui de Chrome
+    headers = {"Referer": "https://carbu.com/"} if "carbu.com" in url else {}
+    r = requests.get(url, headers=headers, impersonate=IMPERSONATE, timeout=20)
     r.raise_for_status()
     return r.text
 
